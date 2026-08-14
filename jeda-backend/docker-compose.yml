@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: jeda_postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: jeda_db
+      POSTGRES_USER: jeda
+      POSTGRES_PASSWORD: secret
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - jeda-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: jeda_redis
+    ports:
+      - "6379:6379"
+    networks:
+      - jeda-network
+
+  minio:
+    image: minio/minio
+    container_name: jeda_minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadminsecret
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+    networks:
+      - jeda-network
+
+volumes:
+  postgres_data:
+  minio_data:
+
+networks:
+  jeda-network:
+    driver: bridge

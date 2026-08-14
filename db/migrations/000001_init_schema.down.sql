@@ -1,6 +1,0 @@
-DROP TABLE IF EXISTS lost_items;
-DROP TABLE IF EXISTS place_visits;
-DROP TABLE IF EXISTS plan_items;
-DROP TABLE IF EXISTS user_plans;
-DROP TABLE IF EXISTS places;
-DROP TABLE IF EXISTS users;
