@@ -23,14 +23,14 @@ func main() {
 		log.Fatalf("Failed to load config: %v", err)
 	}
 
-	db, err := sqlx.Connect("postgres", cfg.DBURL)
+	db, err := sqlx.Connect("postgres", cfg.DatabaseURL)
 	if err != nil {
 		log.Fatalf("Failed to connect to db: %v", err)
 	}
 	defer db.Close()
 
 	rdb := redis.NewClient(&redis.Options{
-		Addr: cfg.RedisURL,
+		Addr: cfg.RedisAddr,
 	})
 	defer rdb.Close()
 
