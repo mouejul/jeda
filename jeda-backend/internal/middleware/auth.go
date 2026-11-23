@@ -3,9 +3,10 @@ package middleware
 import (
 	"strings"
 
-	"github.com/gin-gonic/gin"
 	"jeda-backend/pkg/apperror"
 	"jeda-backend/pkg/jwtutil"
+
+	"github.com/gin-gonic/gin"
 )
 
 func RequireAuth(jwtSecret string) gin.HandlerFunc {
@@ -25,7 +26,7 @@ func RequireAuth(jwtSecret string) gin.HandlerFunc {
 		}
 
 		tokenStr := parts[1]
-		claims, err := jwtutil.ValidateToken(tokenStr, jwtSecret)
+		claims, err := jwtutil.ValidateToken(tokenStr, jwtSecret, jwtutil.TypeAccess)
 		if err != nil {
 			c.Error(apperror.Unauthorized("Invalid or expired token"))
 			c.Abort()

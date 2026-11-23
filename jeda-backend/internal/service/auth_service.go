@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/mail"
 
-	"golang.org/x/crypto/bcrypt"
 	"jeda-backend/internal/config"
 	"jeda-backend/internal/domain"
 	"jeda-backend/internal/dto/request"
@@ -12,6 +11,8 @@ import (
 	"jeda-backend/internal/repository"
 	"jeda-backend/pkg/apperror"
 	"jeda-backend/pkg/jwtutil"
+
+	"golang.org/x/crypto/bcrypt"
 )
 
 type AuthService struct {
@@ -71,7 +72,7 @@ func (s *AuthService) Login(ctx context.Context, req request.LoginRequest) (*res
 }
 
 func (s *AuthService) RefreshToken(ctx context.Context, refreshToken string) (*response.TokenPairResponse, error) {
-	claims, err := jwtutil.ValidateToken(refreshToken, s.cfg.JWTSecret)
+	claims, err := jwtutil.ValidateToken(refreshToken, s.cfg.JWTSecret, jwtutil.TypeRefresh)
 	if err != nil {
 		return nil, apperror.Unauthorized("invalid refresh token")
 	}

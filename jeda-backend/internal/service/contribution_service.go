@@ -52,11 +52,11 @@ func (s *ContributionService) Submit(ctx context.Context, userID string, req req
 
 	if req.PlaceID == "" {
 		place := &domain.Place{
-			Name:        req.PlaceName,
-			Address:     req.Address,
-			Latitude:    req.Latitude,
-			Longitude:   req.Longitude,
-			CategoryID:  req.CategoryID,
+			Name:       req.PlaceName,
+			Address:    req.Address,
+			Latitude:   req.Latitude,
+			Longitude:  req.Longitude,
+			CategoryID: req.CategoryID,
 		}
 		if err := s.repo.CreateWithPlace(ctx, place, c, media); err != nil {
 			return nil, err
@@ -68,7 +68,7 @@ func (s *ContributionService) Submit(ctx context.Context, userID string, req req
 	}
 
 	return &response.ContributionResponse{
-		ID: c.ID,
+		ID:     c.ID,
 		Status: string(c.Status),
 	}, nil
 }
@@ -94,11 +94,12 @@ func (s *ContributionService) GetFeed(ctx context.Context, limit, offset int) ([
 
 func (s *ContributionService) VerifyContribution(ctx context.Context, adminID, contributionID, action string) error {
 	var status string
-	if action == "approve" {
+	switch action {
+	case "approve":
 		status = "approved"
-	} else if action == "reject" {
+	case "reject":
 		status = "rejected"
-	} else {
+	default:
 		return apperror.Validation("invalid action")
 	}
 

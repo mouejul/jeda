@@ -11,12 +11,13 @@ import (
 	"syscall"
 	"time"
 
+	"jeda-backend/internal/config"
+	"jeda-backend/internal/middleware"
+
 	"github.com/gin-gonic/gin"
 	"github.com/jmoiron/sqlx"
 	_ "github.com/lib/pq"
 	"github.com/redis/go-redis/v9"
-	"jeda-backend/internal/config"
-	"jeda-backend/internal/middleware"
 )
 
 func main() {
