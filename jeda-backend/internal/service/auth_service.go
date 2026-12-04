@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"net/mail"
 
 	"jeda-backend/internal/config"
@@ -38,6 +39,11 @@ func (s *AuthService) Register(ctx context.Context, req request.RegisterRequest)
 	_, err := s.userRepo.FindByEmail(ctx, req.Email)
 	if err == nil {
 		return nil, apperror.Conflict("email already registered")
+	}
+
+	var appErr *apperror.AppError
+	if !errors.As(err, &appErr) || appErr.Code != apperror.CodeNotFound {
+		return nil, err
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), 12)

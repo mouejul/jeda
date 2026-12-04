@@ -2,6 +2,7 @@ package service_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -67,6 +68,28 @@ func TestRegister_DuplicateEmail(t *testing.T) {
 	var e *apperror.AppError
 	assert.ErrorAs(t, err, &e)
 	assert.Equal(t, 409, e.Status)
+	mockRepo.AssertExpectations(t)
+}
+
+func TestRegister_FindByEmailDatabaseError(t *testing.T) {
+	mockRepo := new(repoMock.UserRepository)
+	svc := newAuthService(mockRepo)
+
+	req := request.RegisterRequest{
+		Name:     "Test User",
+		Email:    "test@example.com",
+		Password: "password123",
+	}
+
+	dbError := errors.New("db down")
+	mockRepo.On("FindByEmail", mock.Anything, req.Email).Return(nil, dbError)
+
+	res, err := svc.Register(context.Background(), req)
+
+	assert.Error(t, err)
+	assert.ErrorIs(t, err, dbError)
+	assert.Nil(t, res)
+	mockRepo.AssertNotCalled(t, "Create", mock.Anything, mock.Anything)
 	mockRepo.AssertExpectations(t)
 }
 
