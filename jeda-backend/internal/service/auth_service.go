@@ -55,13 +55,14 @@ func (s *AuthService) Register(ctx context.Context, req request.RegisterRequest)
 		Name:         req.Name,
 		Email:        req.Email,
 		PasswordHash: string(hash),
+		Role:         "user",
 	}
 
 	if err := s.userRepo.Create(ctx, user); err != nil {
 		return nil, err
 	}
 
-	return s.generateTokens(user.ID)
+	return s.generateTokens(user.ID, user.Role)
 }
 
 func (s *AuthService) Login(ctx context.Context, req request.LoginRequest) (*response.TokenPairResponse, error) {
@@ -74,7 +75,7 @@ func (s *AuthService) Login(ctx context.Context, req request.LoginRequest) (*res
 		return nil, apperror.Unauthorized("invalid email or password")
 	}
 
-	return s.generateTokens(user.ID)
+	return s.generateTokens(user.ID, user.Role)
 }
 
 func (s *AuthService) RefreshToken(ctx context.Context, refreshToken string) (*response.TokenPairResponse, error) {
@@ -83,11 +84,14 @@ func (s *AuthService) RefreshToken(ctx context.Context, refreshToken string) (*r
 		return nil, apperror.Unauthorized("invalid refresh token")
 	}
 
-	return s.generateTokens(claims.UserID)
+	return s.generateTokens(claims.UserID, claims.Role)
 }
 
-func (s *AuthService) generateTokens(userID string) (*response.TokenPairResponse, error) {
-	accessToken, err := jwtutil.GenerateAccessToken(userID, "user", s.cfg.JWTSecret, s.cfg.JWTAccessTTL)
+func (s *AuthService) generateTokens(userID string, role string) (*response.TokenPairResponse, error) {
+	if role == "" {
+		role = "user"
+	}
+	accessToken, err := jwtutil.GenerateAccessToken(userID, role, s.cfg.JWTSecret, s.cfg.JWTAccessTTL)
 	if err != nil {
 		return nil, apperror.Internal("failed to generate access token")
 	}
