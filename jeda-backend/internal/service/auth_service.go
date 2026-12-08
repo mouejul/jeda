@@ -84,7 +84,12 @@ func (s *AuthService) RefreshToken(ctx context.Context, refreshToken string) (*r
 		return nil, apperror.Unauthorized("invalid refresh token")
 	}
 
-	return s.generateTokens(claims.UserID, claims.Role)
+	user, err := s.userRepo.FindByID(ctx, claims.UserID)
+	if err != nil {
+		return nil, err
+	}
+
+	return s.generateTokens(user.ID, user.Role)
 }
 
 func (s *AuthService) generateTokens(userID string, role string) (*response.TokenPairResponse, error) {

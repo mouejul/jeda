@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
 	"golang.org/x/crypto/bcrypt"
 
 	"jeda-backend/internal/config"
@@ -16,6 +17,7 @@ import (
 	repoMock "jeda-backend/internal/repository/mock"
 	"jeda-backend/internal/service"
 	"jeda-backend/pkg/apperror"
+	"jeda-backend/pkg/jwtutil"
 )
 
 func newAuthService(mockRepo *repoMock.UserRepository) *service.AuthService {
@@ -211,7 +213,10 @@ func TestRefreshToken_Success(t *testing.T) {
 	svc := newAuthService(mockRepo)
 
 	// First register a user to get valid tokens
-	mockRepo.On("FindByEmail", mock.Anything, "test@example.com").Return(nil, apperror.NotFound("not found"))
+	mockRepo.On("FindByEmail", mock.Anything, "test@example.com").
+		Return((*domain.User)(nil), apperror.NotFound("user not found"))
+	mockRepo.On("FindByID", mock.Anything, "user-123").
+		Return(&domain.User{ID: "user-123", Role: "user"}, nil)
 	mockRepo.On("Create", mock.Anything, mock.AnythingOfType("*domain.User")).Return(nil).Run(func(args mock.Arguments) {
 		user := args.Get(1).(*domain.User)
 		user.ID = "user-123"
@@ -227,6 +232,38 @@ func TestRefreshToken_Success(t *testing.T) {
 	assert.NoError(t, err)
 	assert.NotNil(t, newTokens)
 	assert.NotEmpty(t, newTokens.AccessToken)
+}
+
+func TestRefreshToken_KeepsAdminRole(t *testing.T) {
+	mockRepo := new(repoMock.UserRepository)
+	svc := newAuthService(mockRepo)
+
+	secret := "test-secret-key"
+	refreshTTL := 24 * time.Hour
+
+	// 1. make a real refresh token for "user-1"
+	//    use jwtutil.GenerateRefreshToken(...)
+	//    the secret and TTL must be the same as in newAuthService
+	refreshToken, err := jwtutil.GenerateRefreshToken("user-1", secret, refreshTTL)
+	require.NoError(t, err)
+
+	// 2. tell the mock: FindByID returns a user with Role "admin"
+	mockRepo.On("FindByID", mock.Anything, "user-1").
+		Return(&domain.User{ID: "user-1", Role: "admin"}, nil)
+
+	// 3. call RefreshToken with the token from step 1
+	res, err := svc.RefreshToken(context.Background(), refreshToken)
+	require.NoError(t, err)
+
+	// 4. decode the new access token with
+	//    jwtutil.ValidateToken(newToken, secret, jwtutil.TypeAccess)
+	claims, err := jwtutil.ValidateToken(res.AccessToken, secret, jwtutil.TypeAccess)
+	require.NoError(t, err)
+
+	// 5. assert claims.Role equals "admin"
+	assert.Equal(t, "admin", claims.Role)
+	mockRepo.AssertExpectations(t)
+
 }
 
 func TestRefreshToken_Invalid(t *testing.T) {
