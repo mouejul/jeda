@@ -3,6 +3,7 @@ package service_test
 import (
 	"context"
 	"errors"
+	"net/http"
 	"testing"
 	"time"
 
@@ -277,4 +278,34 @@ func TestRefreshToken_Invalid(t *testing.T) {
 	var e *apperror.AppError
 	assert.ErrorAs(t, err, &e)
 	assert.Equal(t, 401, e.Status)
+}
+
+func TestRefreshToken_DeletedUser(t *testing.T) {
+	mockRepo := new(repoMock.UserRepository)
+	svc := newAuthService(mockRepo)
+
+	secret := "test-secret-key"
+
+	refreshToken, err := jwtutil.GenerateRefreshToken("user-1", secret, 7*24*time.Hour)
+	require.NoError(t, err)
+
+	_, verr := jwtutil.ValidateToken(refreshToken, secret, jwtutil.TypeRefresh)
+	t.Logf("validate error: %v", verr)
+
+	// the database says: this user does not exist
+	mockRepo.On("FindByID", mock.Anything, "user-1").
+		Return((*domain.User)(nil), apperror.NotFound("user not found"))
+
+	res, err := svc.RefreshToken(context.Background(), refreshToken)
+
+	require.Error(t, err)
+	assert.Nil(t, res)
+
+	// the error must be an AppError with status 401
+	var appErr *apperror.AppError
+	require.True(t, errors.As(err, &appErr))
+	// assert that appErr.Status equals http.StatusUnauthorized
+	require.ErrorAs(t, err, &appErr)
+	assert.Equal(t, http.StatusUnauthorized, appErr.Status)
+	mockRepo.AssertExpectations(t)
 }

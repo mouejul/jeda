@@ -86,6 +86,10 @@ func (s *AuthService) RefreshToken(ctx context.Context, refreshToken string) (*r
 
 	user, err := s.userRepo.FindByID(ctx, claims.UserID)
 	if err != nil {
+		var appErr *apperror.AppError
+		if errors.As(err, &appErr) && appErr.Code == apperror.CodeNotFound {
+			return nil, apperror.Unauthorized("invalid refresh token")
+		}
 		return nil, err
 	}
 
