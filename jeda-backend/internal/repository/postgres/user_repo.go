@@ -5,9 +5,11 @@ import (
 	"database/sql"
 	"errors"
 
-	"github.com/jmoiron/sqlx"
 	"jeda-backend/internal/domain"
 	"jeda-backend/pkg/apperror"
+
+	"github.com/jmoiron/sqlx"
+	"github.com/lib/pq"
 )
 
 type userRepo struct {
@@ -51,6 +53,16 @@ func (r *userRepo) Create(ctx context.Context, u *domain.User) error {
 		RETURNING id, role, created_at, updated_at`
 	err := r.db.QueryRowContext(ctx, query, u.Name, u.Email, u.PasswordHash, u.ProfilePhotoURL).Scan(&u.ID, &u.Role, &u.CreatedAt, &u.UpdatedAt)
 	if err != nil {
+		if constraint, ok := uniqueViolationConstraint(err); ok {
+			switch constraint {
+			case "users_email_key":
+				return apperror.Conflict("email already registered")
+			case "users_username_key":
+				return apperror.Conflict("username already taken")
+			default:
+				return apperror.Conflict("email or username already registered")
+			}
+		}
 		return err
 	}
 	return nil
@@ -70,4 +82,12 @@ func (r *userRepo) Update(ctx context.Context, u *domain.User) error {
 		return apperror.NotFound("user not found")
 	}
 	return nil
+}
+
+func uniqueViolationConstraint(err error) (string, bool) {
+	var pqErr *pq.Error
+	if errors.As(err, &pqErr) && pqErr.Code == "23505" {
+		return pqErr.Constraint, true
+	}
+	return "", false
 }
