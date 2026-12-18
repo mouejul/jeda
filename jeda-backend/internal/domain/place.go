@@ -12,7 +12,7 @@ const (
 
 type Place struct {
 	ID          string      `json:"id" db:"id"`
-	CategoryID  string      `json:"category_id" db:"category_id"`
+	CategoryID *string `json:"category_id" db:"category_id"`
 	Name        string      `json:"name" db:"name"`
 	Description string      `json:"description" db:"description"`
 	Address     string      `json:"address" db:"address"`
