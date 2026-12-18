@@ -40,8 +40,9 @@ CREATE TABLE atmosphere_tags (
 CREATE TABLE places (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(255) NOT NULL,
-    description TEXT,
+    description TEXT NOT NULL DEFAULT '',
     location GEOGRAPHY(Point, 4326) NOT NULL,
+    address TEXT NOT NULL DEFAULT '',
     category_id UUID REFERENCES categories(id) ON DELETE SET NULL,
     creator_id UUID REFERENCES users(id) ON DELETE SET NULL,
     status place_status DEFAULT 'pending',
