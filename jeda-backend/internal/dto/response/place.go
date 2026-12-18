@@ -4,7 +4,7 @@ import "time"
 
 type PlaceResponse struct {
 	ID             string    `json:"id"`
-	CategoryID     string    `json:"category_id"`
+	CategoryID     *string   `json:"category_id"`
 	CategoryName   string    `json:"category_name,omitempty"`
 	Name           string    `json:"name"`
 	Description    string    `json:"description,omitempty"`

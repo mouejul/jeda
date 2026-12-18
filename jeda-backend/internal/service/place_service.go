@@ -7,10 +7,11 @@ import (
 	"math"
 	"time"
 
-	"github.com/redis/go-redis/v9"
 	"jeda-backend/internal/dto/request"
 	"jeda-backend/internal/dto/response"
 	"jeda-backend/internal/repository"
+
+	"github.com/redis/go-redis/v9"
 )
 
 type PlaceService struct {
@@ -67,7 +68,7 @@ func (s *PlaceService) GetNearby(ctx context.Context, req request.NearbyPlacesRe
 			Rating:      p.Rating,
 		})
 	}
-	
+
 	if bytes, err := json.Marshal(res); err == nil {
 		s.cache.Set(ctx, cacheKey, bytes, 2*time.Minute)
 	}

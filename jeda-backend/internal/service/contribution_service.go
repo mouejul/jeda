@@ -51,12 +51,17 @@ func (s *ContributionService) Submit(ctx context.Context, userID string, req req
 	}
 
 	if req.PlaceID == "" {
+		var categoryID *string
+		if req.CategoryID != "" {
+			categoryID = &req.CategoryID
+		}
+
 		place := &domain.Place{
 			Name:       req.PlaceName,
 			Address:    req.Address,
 			Latitude:   req.Latitude,
 			Longitude:  req.Longitude,
-			CategoryID: req.CategoryID,
+			CategoryID: categoryID,
 		}
 		if err := s.repo.CreateWithPlace(ctx, place, c, media); err != nil {
 			return nil, err
